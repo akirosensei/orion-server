@@ -1,95 +1,156 @@
+<div align="center">
+
+<img src="assets/orion-logo.webp" alt="Orion Server logo" width="220">
+
 # Orion Server
 
-A lightweight Linux CLI for managing local Minecraft Paper server instances.
+### Your Minecraft server. Your rules. One command center.
 
-## Requirements
+**A lightweight Linux CLI for managing local Minecraft Paper server instances.**
 
-- Rust toolchain with Rust 2024 edition support
-- Cargo
+[![Latest Release](https://img.shields.io/github/v/release/akirosensei/orion-server?include_prereleases&label=latest%20release)](https://github.com/akirosensei/orion-server/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-orange.svg)](#requirements)
+[![Rust](https://img.shields.io/badge/built%20with-Rust-000000.svg?logo=rust)](https://www.rust-lang.org/)
 
-## Build and test
+[**Download Beta 0.1**](https://github.com/akirosensei/orion-server/releases/tag/v0.1.0-beta.1) · [Documentation](guide.md) · [Report a bug](https://github.com/akirosensei/orion-server/issues)
+
+</div>
+
+---
+
+## 🌌 What is Orion Server?
+
+Orion Server is a Rust-powered command-line tool that helps you manage Minecraft Paper servers on Linux. It brings server instances, Java runtimes, plugins, process controls, and networking diagnostics together in one lightweight workflow.
+
+Whether you're running a private survival world or managing several local Paper instances, Orion gives you a consistent command center without hiding important server operations behind automation.
+
+> **Beta notice:** Orion Server Beta 0.1 is an early release. Back up your worlds before testing, and expect rough edges. It is not yet recommended for production-critical servers.
+
+## ✨ Features
+
+- **Multiple server instances** — create and manage separate Paper server directories.
+- **Reusable profiles** — define Java version, memory limits, and Paper version once.
+- **Paper management** — discover versions and builds, download stable builds, and verify SHA-256 checksums.
+- **Java management** — install and manage Eclipse Temurin JREs, detect system Java, and assign Java versions to instances.
+- **Plugin management** — upload, list, and remove local plugin JAR files.
+- **Background server control** — start, stop, restart, inspect status, and view logs.
+- **Console commands** — send commands to a running Paper server.
+- **Networking tools** — configure the bind address and port, inspect LAN details, and get guided hosting diagnostics.
+- **Safety-minded defaults** — no automatic router/firewall changes, no automatic Paper updates, and no automatic crash restarts.
+
+## 📦 Get Beta 0.1
+
+The first beta release is available on GitHub:
+
+**[Orion Server Beta 0.1 — v0.1.0-beta.1](https://github.com/akirosensei/orion-server/releases/tag/v0.1.0-beta.1)**
+
+The GitHub release currently provides source archives (ZIP and TAR.GZ). To build the executable yourself, follow the instructions below.
+
+## 🧰 Requirements
+
+- Linux (background process supervision targets Linux/Unix).
+- Rust toolchain with Rust 2024 edition support.
+- Cargo.
+- `tar` for installing managed Java runtimes.
+- Internet connection for Paper and Java downloads.
+- A compatible Java runtime for running Paper servers.
+
+## 🔨 Build from source
 
 ```bash
+git clone https://github.com/akirosensei/orion-server.git
+cd orion-server
+
 cargo check
 cargo test
 cargo build --release
 ```
 
-## Initialize
+The release executable is generated at:
 
-```bash
-orion init
+```text
+target/release/orion
 ```
 
-Or use Cargo during development:
+You can run it directly during local testing:
 
 ```bash
-cargo run -- init
+cargo run -- --help
 ```
 
-## Profiles
+## 🚀 Quick start
 
-Create a reusable profile:
+Initialize Orion's data and configuration directories:
+
+```bash
+./target/release/orion init
+```
+
+Create a reusable profile and a server instance:
+
+```bash
+orion profile create survival \
+  --java 21 \
+  --min-memory 1G \
+  --max-memory 2G \
+  --paper-version 1.21.4
+
+orion server create survival-01 --profile survival
+```
+
+Download a stable Paper build into the instance:
+
+```bash
+orion paper download 1.21.4 --instance survival-01
+```
+
+Before starting the server, review the Minecraft EULA and manually set `eula=true` in the instance's `eula.txt` only if you agree to it.
+
+Then start and inspect the server:
+
+```bash
+orion server start survival-01
+orion server status survival-01
+orion server logs survival-01 --follow
+```
+
+For development, prefix commands with `cargo run --`. For example:
+
+```bash
+cargo run -- server status survival-01
+```
+
+## 🗂️ Command reference
+
+### Profiles and instances
 
 ```bash
 orion profile create survival --java 21 --min-memory 1G --max-memory 2G --paper-version 1.21.4
 orion profile list
 orion profile show survival
-```
 
-## Server instances
-
-Create an instance from a profile and inspect it:
-
-```bash
 orion server create survival-01 --profile survival
-# Or create directly without saving a reusable profile:
 orion server create creative-01 --manual --java 21 --min-memory 1G --max-memory 2G --paper-version 1.21.4
 orion server list
 orion server show survival-01
 ```
 
-Each instance receives its own directory and `instance.json` metadata file. Instance metadata stores a unique UUID, profile reference, Java major version, memory settings, Paper version, creation timestamp and schema version. This milestone creates the instance layout only; Paper downloading and process management arrive in later milestones.
+Each instance has its own directory and `instance.json` metadata, including a unique UUID, profile reference, Java major version, memory settings, Paper version, creation timestamp, and schema version.
 
-## Paper downloads (Milestone 03)
-
-Paper downloads use the current PaperMC Fill Downloads API v3 (not the retired v2 API). Orion sends a descriptive User-Agent, lists versions/builds, accepts explicit build selection, downloads stable builds only, verifies the advertised SHA-256 and size, and stores verified JARs in a shared cache. With `--instance`, Orion copies the JAR into that instance as `server.jar` and records the build/checksum in `instance.json`.
+### Paper management
 
 ```bash
 orion paper versions
 orion paper builds 1.21.4
-orion paper download 1.21.4                 # newest STABLE build
-orion paper download 1.21.4 --build 123     # exact stable build
+orion paper download 1.21.4
+orion paper download 1.21.4 --build 123
 orion paper download 1.21.4 --instance survival-01
 ```
 
-During development use `cargo run -- paper ...`. Downloads require an internet connection. Orion never silently selects alpha/beta builds and does not auto-update servers.
+Orion downloads stable builds, verifies the advertised SHA-256 and size, and stores verified JARs in a shared cache. Paper updates are manual; Orion does not silently update servers or select alpha/beta builds.
 
-## Linux paths
-
-Orion follows XDG base directory conventions through the `directories` crate:
-
-- Data: `$XDG_DATA_HOME/orion-server` (usually `~/.local/share/orion-server`)
-- Config: `$XDG_CONFIG_HOME/orion-server/config.toml` (usually `~/.config/orion-server/config.toml`)
-- Instances: `<data-dir>/instances/<instance-name>/instance.json`
-- Profiles: `<data-dir>/profiles/<profile-name>.json`
-
-Existing configuration is validated but never overwritten.
-
-## Milestones
-
-- [x] M01 — CLI foundation and local directory initialization
-- [x] M02 — Profile and instance metadata storage, persistence and validation
-- [x] M03 — Paper downloader
-- [x] M04 — Java manager and plugin uploader
-- [x] M05 — Server process engine (functional validation)
-- [x] M06 — Networking (functional validation)
-- [x] M07 — Testing and release hardening
-
-
-## Java management (M04)
-
-Orion manages Eclipse Temurin JRE packages on Linux x86_64 and aarch64 (the standard `tar` utility must be installed). It can also detect Java executables available on `PATH` and uses a compatible system Java as a fallback when no managed runtime is available.
+### Java management
 
 ```bash
 orion java detect
@@ -100,11 +161,9 @@ orion java remove 21
 orion server set-java survival-01 21
 ```
 
-Java downloads are checked against the SHA-256 checksum published by Adoptium before extraction. Orion-managed runtimes are stored under `~/.local/share/orion-server/java/`.
+Orion manages Eclipse Temurin JRE packages on Linux x86_64 and aarch64. It can also detect Java executables on `PATH` and use a compatible system Java as a fallback. Managed runtimes are stored under `~/.local/share/orion-server/java/`.
 
-## Plugin file management (M04)
-
-Plugin management is local-file-only. Orion does not download plugins or provide a plugin marketplace.
+### Plugin management
 
 ```bash
 orion plugin upload survival-01 ./EssentialsX.jar ./Vault.jar
@@ -113,35 +172,25 @@ orion plugin list survival-01
 orion plugin remove survival-01 EssentialsX.jar
 ```
 
-Uploads copy JAR files into the selected instance's `plugins/` directory. Orion does not restart a running server; restart it manually to load or unload plugin changes.
+Plugin management is local-file-only: Orion does not download plugins or provide a marketplace. Uploads go into the instance's `plugins/` directory. A running server is not restarted automatically; restart it manually to load plugin changes.
 
-
-## Running Paper servers (M05)
-
-M05 starts Paper instances in the background. A downloaded Paper JAR must be installed into the instance first:
+### Server lifecycle and console
 
 ```bash
-orion paper download 1.21.4 --instance survival-01
 orion server start survival-01
-orion server status survival-01
-orion server command survival-01 "list"
-orion server logs survival-01
-orion server logs survival-01 --follow
 orion server stop survival-01
 orion server restart survival-01
+orion server status survival-01
+orion server logs survival-01
+orion server logs survival-01 --follow
+orion server command survival-01 "say Hello from Orion!"
 ```
 
-Orion resolves the instance's configured Java major version, preferring an Orion-managed Temurin JRE and falling back to a compatible system Java. It starts `server.jar` with the instance's configured `-Xms` and `-Xmx` values and uses the instance directory as the working directory.
+Orion starts Paper in the background using the instance's configured Java and memory settings. Console output is captured in `logs/console.log`; Paper's own `logs/latest.log` is left intact. Following logs can be stopped with Ctrl-C without stopping the server.
 
-The background supervisor owns the Paper process and exposes a local Unix-domain control socket under the instance's `runtime/` directory. Process output is captured in `logs/console.log`; Paper's own `logs/latest.log` remains untouched. `logs --follow` can be stopped with Ctrl-C without stopping the Minecraft server.
+Orion sends the Minecraft `stop` command first when stopping a server. It does not automatically restart crashed servers or accept the Minecraft EULA.
 
-Stopping sends the Minecraft `stop` command first. If Paper does not exit within 60 seconds, Orion terminates that Paper process only. Orion does not automatically restart crashed servers. It does not automatically accept the Minecraft EULA; review and set `eula=true` in the instance's `eula.txt` yourself before running a server.
-
-Background supervision currently targets Linux/Unix. The supervisor is detached from the invoking terminal and remains running after the start command exits.
-
-## Networking (M06)
-
-Orion can inspect and configure the Paper listener, show LAN connection details, check the local TCP port, and provide manual public-hosting guidance. Changes to `server.properties` take effect after restarting the instance. Orion does not modify host firewall or router settings, and local diagnostics do not claim to verify public reachability.
+### Networking
 
 ```bash
 orion network show survival-01
@@ -153,18 +202,24 @@ orion network diagnose survival-01
 orion network guide survival-01
 ```
 
-Use an empty bind address to restore Paper's default behaviour:
+Changes to `server.properties` take effect after restarting the instance. `network check` briefly attempts to bind the configured address and port; an occupied result is expected when Paper is already running.
 
-```bash
-orion network bind survival-01 ""
-```
+Local diagnostics do not prove public reachability. Router NAT, CGNAT, ISP filtering, and external firewall rules require separate checks. Orion does not modify firewall or router settings. Do not expose RCON or other management services publicly.
 
-`network check` attempts to bind the configured address/port briefly. If Paper is already running, an occupied result is expected. `network diagnose` reports local information only; router NAT, CGNAT, ISP filtering, and external firewall rules require separate checks. For public hosting, manually allow inbound TCP on the configured Minecraft port and forward that port on the router to the host's LAN address. Do not expose RCON or other management services publicly.
+## 📁 Linux data paths
 
+Orion follows XDG base directory conventions:
 
-## Release validation (M07)
+| Data | Default location |
+|---|---|
+| Application data | `~/.local/share/orion-server` |
+| Configuration | `~/.config/orion-server/config.toml` |
+| Instances | `~/.local/share/orion-server/instances/` |
+| Managed Java | `~/.local/share/orion-server/java/` |
 
-Before publishing Beta 0.1, run the checks below on a clean Linux environment:
+Existing configuration is validated and never overwritten.
+
+## 🧪 Development and validation
 
 ```bash
 cargo fmt --all -- --check
@@ -174,6 +229,46 @@ cargo clippy --all-targets
 cargo build --release
 ```
 
-Then perform the manual release checks in [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
-Do not publish a release until the checks pass and the packaged binary has been tested
-on a clean user account or machine.
+See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the manual release checklist and [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution guidance.
+
+## 🛡️ Operational notes
+
+- Back up world folders before upgrades or experiments.
+- Review the Minecraft EULA yourself; Orion does not accept it automatically.
+- Keep `online-mode=true` for ordinary public servers unless you have deliberately configured a trusted authentication proxy.
+- Do not expose RCON or management interfaces to the public internet.
+- Change Paper builds deliberately and keep a known-good backup.
+- Beta software can contain bugs; report reproducible issues with logs and environment details, after removing secrets and private information.
+
+## 🗺️ Roadmap
+
+- [x] M01 — CLI foundation and initialization
+- [x] M02 — Profiles and instance management
+- [x] M03 — Paper downloader
+- [x] M04 — Java manager and plugin uploader
+- [x] M05 — Server process engine
+- [x] M06 — Networking tools
+- [x] M07 — Testing and release preparation
+
+**Next:** Beta 0.2 — planned improvements will be tracked in the repository.
+
+## 🤝 Contributing
+
+Bug reports, ideas, and contributions are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request.
+
+- [Open an issue](https://github.com/akirosensei/orion-server/issues)
+- [View releases](https://github.com/akirosensei/orion-server/releases)
+
+## 📄 License
+
+Orion Server is distributed under the [MIT License](LICENSE).
+
+---
+
+<div align="center">
+
+**Built with Rust. Made for server admins. Ready for the next orbit.** 🛰️
+
+[GitHub Repository](https://github.com/akirosensei/orion-server) · [Beta 0.1 Release](https://github.com/akirosensei/orion-server/releases/tag/v0.1.0-beta.1)
+
+</div>
