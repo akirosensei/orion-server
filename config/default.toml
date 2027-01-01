@@ -1,0 +1,11 @@
+[general]
+# Display name for this Orion installation.
+name = "Orion Server"
+
+[server]
+# Beta 0.1 initially targets Paper servers.
+software = "paper"
+
+[logging]
+# Valid levels: error, warn, info, debug, trace.
+level = "info"
