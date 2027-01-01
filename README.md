@@ -84,7 +84,7 @@ Existing configuration is validated but never overwritten.
 - [x] M04 — Java manager and plugin uploader
 - [x] M05 — Server process engine (functional validation)
 - [x] M06 — Networking (functional validation)
-- [ ] M07 — Testing and release hardening
+- [x] M07 — Testing and release hardening
 
 
 ## Java management (M04)
